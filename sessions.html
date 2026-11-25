@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sessions - Swap2Learn</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li id="nav-register"><a href="register.html">Register</a></li>
+      <li id="nav-login"><a href="login.html">Login</a></li>
+      <li id="nav-profile" style="display:none"><a href="profile.html">Profile</a></li>
+      <li><a href="match.html">Find Matches</a></li>
+      <li><a href="requests.html">Requests</a></li>
+      <li><a href="sessions.html" class="nav-active">Sessions</a></li>
+      <li id="nav-logout" style="display:none"><a href="#" id="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main class="container container-wide sessions-page">
+    <header class="sessions-heading">
+      <h1>Sessions</h1>
+      <p>Agree on a skill, time, learning goal, and agenda before you meet.</p>
+    </header>
+
+    <div id="session-error" class="error-message" role="alert"></div>
+    <div id="session-notice" class="session-notice" role="status" aria-live="polite"></div>
+
+    <section class="card session-proposal-section">
+      <h2>Propose a session</h2>
+      <form id="session-proposal-form">
+        <label for="session-request">Accepted match</label>
+        <select id="session-request" required>
+          <option value="">Choose a match</option>
+        </select>
+
+        <label for="session-direction">Skill and teacher</label>
+        <select id="session-direction" required disabled>
+          <option value="">Choose a match first</option>
+        </select>
+
+        <label for="session-start">Date and local time</label>
+        <input id="session-start" type="datetime-local" required>
+        <small id="session-timezone" class="field-hint"></small>
+
+        <label for="session-duration">Duration</label>
+        <select id="session-duration" required>
+          <option value="30">30 minutes</option>
+          <option value="45">45 minutes</option>
+          <option value="60" selected>60 minutes</option>
+          <option value="90">90 minutes</option>
+          <option value="120">120 minutes</option>
+        </select>
+
+        <label for="session-goal">Learning goal</label>
+        <textarea id="session-goal" rows="2" minlength="5" maxlength="1000" placeholder="What should the learner be able to do by the end?" required></textarea>
+
+        <label for="session-agenda">Agenda</label>
+        <textarea id="session-agenda" rows="3" minlength="5" maxlength="2000" placeholder="For example: 10 min concepts, 35 min practice, 15 min questions" required></textarea>
+
+        <label for="session-meeting-url">Meeting link (optional)</label>
+        <input id="session-meeting-url" type="url" maxlength="1000" placeholder="https://meet.google.com/...">
+
+        <button id="session-propose-btn" type="submit">Send proposal</button>
+      </form>
+    </section>
+
+    <section class="sessions-list-section">
+      <h2>Your sessions</h2>
+      <div id="sessions-list" class="sessions-list">
+        <p class="empty-state">Loading sessions…</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <h3>Swap2Learn</h3>
+    <p>Exchange Skills, Grow Together</p>
+    <p>Developed by NPA</p>
+  </footer>
+
+  <script type="module">
+    import { initNavbar, requireAuth } from './js/auth.js';
+    import { initSessionsPage } from './js/sessions.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initNavbar();
+      if (requireAuth()) initSessionsPage();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find Matches - Swap2Learn</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li id="nav-register"><a href="register.html">Register</a></li>
+      <li id="nav-login"><a href="login.html">Login</a></li>
+      <li id="nav-profile" style="display:none"><a href="profile.html">Profile</a></li>
+      <li><a href="search.html">Search</a></li>
+      <li><a href="match.html">My Matches</a></li>
+      <li><a href="requests.html">Requests <span id="nav-pending-badge" class="nav-badge" style="display:none"></span></a></li>
+      <li><a href="sessions.html">Sessions</a></li>
+      <li id="nav-logout" style="display:none"><a href="#" id="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container container-wide">
+
+    <!-- Page heading -->
+    <div style="text-align:center; margin-bottom: 10px;">
+      <h1 style="font-size:2.4rem;">Find Your Matches</h1>
+      <p>People whose skills align with yours, scored by compatibility.</p>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="match-filter-bar card">
+      <div class="match-filter-group">
+        <label for="filter-exchange">Exchange Type</label>
+        <select id="filter-exchange">
+          <option value="">All Types</option>
+          <option value="bidirectional">Mutual Swap ↔</option>
+          <option value="i_teach">I Can Teach →</option>
+          <option value="they_teach">I Can Learn ←</option>
+        </select>
+      </div>
+      <div class="match-filter-group">
+        <label for="filter-min-score">Min Score</label>
+        <select id="filter-min-score">
+          <option value="0">Any</option>
+          <option value="40">40+</option>
+          <option value="60">60+</option>
+          <option value="80">80+</option>
+        </select>
+      </div>
+      <div class="match-filter-group">
+        <label for="filter-avail">Availability</label>
+        <select id="filter-avail">
+          <option value="">Any</option>
+          <option value="has_avail">Has availability set</option>
+        </select>
+      </div>
+      <button id="refresh-btn" class="btn-filter-refresh" title="Refresh matches">↻ Refresh</button>
+    </div>
+
+    <!-- Status / loading -->
+    <div id="match-status" class="match-status-bar" style="display:none"></div>
+
+    <!-- Results count -->
+    <div id="match-count" class="match-count-label" style="display:none"></div>
+
+    <!-- Match cards grid -->
+    <div id="match-grid" class="match-grid">
+      <!-- skeleton placeholders shown while loading -->
+      <div class="match-card-skeleton"></div>
+      <div class="match-card-skeleton"></div>
+      <div class="match-card-skeleton"></div>
+    </div>
+
+    <div class="match-pagination">
+      <button id="load-more-matches" class="btn-secondary" type="button" hidden>Load more matches</button>
+    </div>
+
+    <!-- Legacy section: kept for backwards compat with script.js localStorage flow -->
+    <div id="matchDisplay" style="display:none"></div>
+
+  </div><!-- /container -->
+
+  <!-- Footer -->
+  <footer class="footer">
+    <h3>Swap2Learn</h3>
+    <p>Exchange Skills, Grow Together</p>
+    <p>Developed by NPA</p>
+  </footer>
+
+  <!-- Legacy script (post-skill localStorage flow) — preserved -->
+  <script src="js/script.js"></script>
+
+  <!-- New module-based matching UI -->
+  <script type="module">
+    import { initNavbar, requireAuth } from './js/auth.js';
+    import { initMatchPage }           from './js/matches.js';
+    import { initNotifications }       from './js/notifications.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initNavbar();
+      const user = requireAuth();
+      if (user) { initNotifications(); initMatchPage(); }
+    });
+  </script>
+</body>
+</html>

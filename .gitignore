@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+public/uploads/profile/*
+!public/uploads/profile/default-avatar.svg
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,1 @@
+import {get} from './api.js';export async function initNotifications(){const badge=document.getElementById('nav-pending-badge');if(!badge||!localStorage.getItem('accessToken'))return;try{const n=await get('/notifications');const count=n.filter(x=>!x.is_read).length;if(count){badge.textContent=count;badge.style.display='inline-block'}}catch{}}

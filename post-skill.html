@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post Your Skill - Swap2Learn</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li id="nav-register"><a href="register.html">Register</a></li>
+      <li id="nav-login"><a href="login.html">Login</a></li>
+      <li id="nav-profile" style="display:none"><a href="profile.html">Profile</a></li>
+      <li><a href="search.html">Search</a></li>
+      <li><a href="match.html">My Matches</a></li>
+      <li><a href="requests.html">Requests <span id="nav-pending-badge" class="nav-badge" style="display:none"></span></a></li>
+      <li id="nav-logout" style="display:none"><a href="#" id="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container">
+    <div class="card">
+      <h2>Post Your Skill</h2>
+      <p>Tell us what you can teach and what you want to learn</p>
+
+      <!-- Error Message -->
+      <div class="error-message"></div>
+
+      <!-- Skill Form -->
+      <label for="skillOffer">Skill You Offer:</label>
+      <input type="text" id="skillOffer" placeholder="e.g., Guitar, Python, Spanish">
+
+      <label for="skillRequest">Skill You Want to Learn:</label>
+      <input type="text" id="skillRequest" placeholder="e.g., Cooking, Photography">
+
+      <label for="skillLevel">Skill Level:</label>
+      <select id="skillLevel">
+        <option value="">Select Level</option>
+        <option value="Beginner">Beginner</option>
+        <option value="Intermediate">Intermediate</option>
+        <option value="Advanced">Advanced</option>
+      </select>
+
+      <label for="availability">Availability:</label>
+      <select id="availability">
+        <option value="">Select Availability</option>
+        <option value="Weekdays">Weekdays</option>
+        <option value="Weekends">Weekends</option>
+      </select>
+
+      <button type="submit" id="post-skill-btn">Submit</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <h3>Swap2Learn</h3>
+    <p>Exchange Skills, Grow Together</p>
+    <p>Developed by NPA</p>
+  </footer>
+
+    <script type="module">
+    import { initNavbar, requireAuth } from './js/auth.js';
+    import { post } from './js/api.js';
+    import { initNotifications } from './js/notifications.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initNavbar();
+      const user = requireAuth();
+      if (!user) return;
+      initNotifications();
+      const form = document.querySelector('.card');
+      const btn = document.getElementById('post-skill-btn');
+      btn?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const offer = document.getElementById('skillOffer').value.trim();
+        const want = document.getElementById('skillRequest').value.trim();
+        const level = document.getElementById('skillLevel').value;
+        const availability = document.getElementById('availability').value;
+        const error = document.querySelector('.error-message');
+        if (!offer || !want || !level || !availability) {
+          error.textContent = 'Please complete all fields.';
+          error.style.display = 'block';
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await post('/skills/offer', { name: offer, proficiency_level: level });
+          await post('/skills/want', { name: want, desired_level: level });
+          await post('/skills/availability', { day_type: availability, start_time: null, end_time: null });
+          window.location.href = 'match.html';
+        } catch (err) {
+          error.textContent = err.message;
+          error.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

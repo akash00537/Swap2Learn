@@ -1,0 +1,10 @@
+ALTER TABLE sessions
+  ADD COLUMN IF NOT EXISTS skill_id INTEGER REFERENCES skills(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS teacher_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS learner_id UUID REFERENCES users(id) ON DELETE CASCADE;
+
+ALTER TABLE sessions
+  ALTER COLUMN skill_id SET NOT NULL,
+  ALTER COLUMN teacher_id SET NOT NULL,
+  ALTER COLUMN learner_id SET NOT NULL,
+  ADD CONSTRAINT sessions_roles_distinct CHECK (teacher_id <> learner_id);

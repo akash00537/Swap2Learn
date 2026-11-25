@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile - Swap2Learn</title>
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+
+    <ul>
+
+      <li>
+        <a href="index.html">Home</a>
+      </li>
+
+      <li id="nav-register" style="display:none">
+        <a href="register.html">Register</a>
+      </li>
+
+      <li id="nav-login" style="display:none">
+        <a href="login.html">Login</a>
+      </li>
+
+      <li id="nav-profile">
+        <a href="profile.html">Profile</a>
+      </li>
+
+      <li>
+        <a href="search.html">Search</a>
+      </li>
+
+      <li>
+        <a href="match.html">My Matches</a>
+      </li>
+
+      <li>
+        <a href="requests.html">
+          Requests
+          <span
+            id="nav-pending-badge"
+            class="nav-badge"
+            style="display:none">
+          </span>
+        </a>
+      </li>
+
+      <li id="nav-logout">
+        <a href="#" id="logout-link">Logout</a>
+      </li>
+
+    </ul>
+
+  </nav>
+
+
+  <!-- Main Container -->
+  <div class="container container-wide">
+
+
+    <!-- ==========================================
+         PROFILE HEADER
+    =========================================== -->
+
+    <div class="card profile-header-card">
+
+
+      <!-- SIMPLE PROFILE PHOTO -->
+      <div
+        class="profile-avatar-wrap"
+        id="profile-avatar-wrap">
+
+        <img
+          id="profile-avatar"
+          src="/uploads/profile/default-avatar.svg"
+          alt="Profile photo"
+          class="profile-avatar">
+
+      </div>
+
+
+      </div>
+
+
+      <!-- ========================================
+           PROFILE INFORMATION
+      ========================================= -->
+
+      <div class="profile-header-info">
+
+        <h2 id="profile-display-name">
+          Loading…
+        </h2>
+
+        <p
+          id="profile-username"
+          class="profile-username-text">
+        </p>
+
+        <p
+          id="profile-email"
+          class="profile-meta-text">
+        </p>
+
+        <p
+          id="profile-rating"
+          class="profile-meta-text">
+        </p>
+
+        <p
+          id="profile-member-since"
+          class="profile-meta-text profile-since">
+        </p>
+
+      </div>
+
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB BAR
+    =========================================== -->
+
+    <div class="tab-bar">
+
+      <button
+        class="tab-btn tab-active"
+        data-tab="view">
+
+        View Profile
+
+      </button>
+
+
+      <button
+        class="tab-btn"
+        data-tab="edit">
+
+        Edit Profile
+
+      </button>
+
+
+      <button
+        class="tab-btn"
+        data-tab="skills">
+
+        Manage Skills
+
+      </button>
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB 1 — VIEW PROFILE
+    =========================================== -->
+
+    <div
+      class="tab-panel"
+      data-panel="view">
+
+
+      <!-- ABOUT ME -->
+      <div class="card profile-section-card">
+
+        <h3 class="section-title">
+          About Me
+        </h3>
+
+
+        <p
+          id="profile-bio"
+          class="profile-bio-text">
+        </p>
+
+
+        <div class="profile-meta-grid">
+
+
+          <div class="meta-item">
+
+            <span class="meta-label">
+              University
+            </span>
+
+            <span
+              id="profile-university"
+              class="meta-value">
+            </span>
+
+          </div>
+
+
+          <div class="meta-item">
+
+            <span class="meta-label">
+              Department
+            </span>
+
+            <span
+              id="profile-department"
+              class="meta-value">
+            </span>
+
+          </div>
+
+
+          <div class="meta-item">
+
+            <span class="meta-label">
+              Current Semester
+            </span>
+
+            <span
+              id="profile-semester"
+              class="meta-value">
+            </span>
+
+          </div>
+
+
+        </div>
+
+      </div>
+
+
+      <!-- SKILLS SUMMARY -->
+      <div class="profile-skills-grid">
+
+
+        <!-- OFFERED -->
+        <div class="card profile-section-card">
+
+          <h3 class="section-title">
+            Skills I Offer
+          </h3>
+
+          <div id="offered-skills-list">
+
+            <p class="empty-state">
+              Loading…
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <!-- WANTED -->
+        <div class="card profile-section-card">
+
+          <h3 class="section-title">
+            Skills I Want to Learn
+          </h3>
+
+          <div id="wanted-skills-list">
+
+            <p class="empty-state">
+              Loading…
+            </p>
+
+          </div>
+
+        </div>
+
+
+      </div>
+
+
+      <!-- AVAILABILITY -->
+      <div class="card profile-section-card">
+
+        <h3 class="section-title">
+          Availability
+        </h3>
+
+        <div id="availability-list">
+
+          <p class="empty-state">
+            Loading…
+          </p>
+
+        </div>
+
+      </div>
+
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB 2 — EDIT PROFILE
+    =========================================== -->
+
+    <div
+      class="tab-panel tab-hidden"
+      data-panel="edit">
+
+
+      <div class="card">
+
+        <h3 class="section-title">
+          Edit Profile
+        </h3>
+
+
+        <div
+          class="error-message"
+          id="profile-error"
+          role="alert">
+        </div>
+
+
+        <form
+          id="profile-edit-form"
+          novalidate>
+
+
+          <!-- FULL NAME -->
+          <label for="edit-full-name">
+            Full Name
+          </label>
+
+          <input
+            type="text"
+            id="edit-full-name"
+            placeholder="Your full name"
+            maxlength="150">
+
+
+          <!-- BIO -->
+          <label for="edit-bio">
+            Short Bio
+          </label>
+
+          <textarea
+            id="edit-bio"
+            rows="4"
+            placeholder="Tell others about yourself…"
+            maxlength="1000">
+          </textarea>
+
+          <small class="field-hint">
+
+            <span id="bio-char-count">
+              0
+            </span>
+
+            /1000 characters
+
+          </small>
+
+
+          <!-- UNIVERSITY -->
+          <label for="edit-university">
+            University / Institution
+          </label>
+
+          <input
+            type="text"
+            id="edit-university"
+            placeholder="e.g. DY Patil University"
+            maxlength="200">
+
+
+          <!-- DEPARTMENT -->
+          <label for="edit-department">
+            Department / Course
+          </label>
+
+          <input
+            type="text"
+            id="edit-department"
+            placeholder="e.g. Computer Science"
+            maxlength="200">
+
+
+          <!-- SEMESTER -->
+          <label for="edit-semester">
+            Current Semester
+          </label>
+
+          <select id="edit-semester">
+
+            <option value="">
+              Select semester
+            </option>
+
+            <option value="1">
+              Semester 1
+            </option>
+
+            <option value="2">
+              Semester 2
+            </option>
+
+            <option value="3">
+              Semester 3
+            </option>
+
+            <option value="4">
+              Semester 4
+            </option>
+
+            <option value="5">
+              Semester 5
+            </option>
+
+            <option value="6">
+              Semester 6
+            </option>
+
+            <option value="7">
+              Semester 7
+            </option>
+
+            <option value="8">
+              Semester 8
+            </option>
+
+            <option value="9">
+              Semester 9
+            </option>
+
+            <option value="10">
+              Semester 10
+            </option>
+
+            <option value="11">
+              Semester 11
+            </option>
+
+            <option value="12">
+              Semester 12
+            </option>
+
+          </select>
+
+
+          <!-- SAVE -->
+          <button
+            type="submit"
+            id="profile-save-btn">
+
+            Save Profile
+
+          </button>
+
+
+        </form>
+
+      </div>
+
+
+    </div>
+
+
+    <!-- ==========================================
+         TAB 3 — MANAGE SKILLS
+    =========================================== -->
+
+    <div
+      class="tab-panel tab-hidden"
+      data-panel="skills">
+
+
+      <!-- OFFERED SKILL -->
+      <div class="card">
+
+        <h3 class="section-title">
+          Add Skill I Offer
+        </h3>
+
+
+        <div
+          class="error-message"
+          id="offered-error"
+          role="alert">
+        </div>
+
+
+        <form
+          id="offered-skill-form"
+          novalidate>
+
+
+          <label for="offered-skill-name">
+            Skill Name
+          </label>
+
+          <input
+            type="text"
+            id="offered-skill-name"
+            placeholder="e.g. Python, Guitar, Spanish"
+            maxlength="150"
+            required>
+
+
+          <label for="offered-level">
+            Proficiency Level
+          </label>
+
+          <select
+            id="offered-level"
+            required>
+
+            <option value="">
+              Select level
+            </option>
+
+            <option value="Beginner">
+              Beginner
+            </option>
+
+            <option value="Intermediate">
+              Intermediate
+            </option>
+
+            <option value="Advanced">
+              Advanced
+            </option>
+
+          </select>
+
+
+          <label for="offered-category">
+            Category (optional)
+          </label>
+
+          <select id="offered-category">
+
+            <option value="">
+              Select category (optional)
+            </option>
+
+          </select>
+
+
+          <label for="offered-description">
+            Description (optional)
+          </label>
+
+          <textarea
+            id="offered-description"
+            rows="2"
+            placeholder="Briefly describe what you can teach…"
+            maxlength="500">
+          </textarea>
+
+          <label for="offered-evidence-type">Evidence (optional)</label>
+          <select id="offered-evidence-type">
+            <option value="">No evidence added</option>
+            <option value="portfolio">Portfolio</option>
+            <option value="github">GitHub</option>
+            <option value="certificate">Certificate</option>
+            <option value="project">Project</option>
+            <option value="demo">Demo</option>
+          </select>
+
+          <label for="offered-evidence-url">Evidence link</label>
+          <input
+            type="url"
+            id="offered-evidence-url"
+            placeholder="https://example.com/your-work"
+            maxlength="1000">
+          <small class="field-hint">Skill level is self-reported. Evidence links are optional and not independently verified.</small>
+
+
+          <button type="submit">
+            Add Offered Skill
+          </button>
+
+
+        </form>
+
+      </div>
+
+
+      <!-- WANTED SKILL -->
+      <div
+        class="card"
+        style="margin-top: 24px;">
+
+        <h3 class="section-title">
+          Add Skill I Want to Learn
+        </h3>
+
+
+        <div
+          class="error-message"
+          id="wanted-error"
+          role="alert">
+        </div>
+
+
+        <form
+          id="wanted-skill-form"
+          novalidate>
+
+
+          <label for="wanted-skill-name">
+            Skill Name
+          </label>
+
+          <input
+            type="text"
+            id="wanted-skill-name"
+            placeholder="e.g. Cooking, Photography, React"
+            maxlength="150"
+            required>
+
+
+          <label for="wanted-level">
+            Desired Level
+          </label>
+
+          <select
+            id="wanted-level"
+            required>
+
+            <option value="">
+              Select level
+            </option>
+
+            <option value="Beginner">
+              Beginner
+            </option>
+
+            <option value="Intermediate">
+              Intermediate
+            </option>
+
+            <option value="Advanced">
+              Advanced
+            </option>
+
+          </select>
+
+
+          <label for="wanted-category">
+            Category (optional)
+          </label>
+
+          <select id="wanted-category">
+
+            <option value="">
+              Select category (optional)
+            </option>
+
+          </select>
+
+
+          <button type="submit">
+            Add Wanted Skill
+          </button>
+
+
+        </form>
+
+      </div>
+
+
+      <!-- AVAILABILITY -->
+      <div
+        class="card"
+        style="margin-top: 24px;">
+
+        <h3 class="section-title">
+          Set Availability
+        </h3>
+
+
+        <div
+          class="error-message"
+          id="avail-error"
+          role="alert">
+        </div>
+
+
+        <!-- CURRENT SLOTS -->
+        <div
+          id="avail-slots-manage"
+          class="avail-badges"
+          style="margin-bottom:16px;">
+
+          <p class="empty-state">
+            Loading…
+          </p>
+
+        </div>
+
+
+        <form
+          id="availability-form"
+          novalidate>
+
+
+          <label for="avail-day-type">
+            When are you available?
+          </label>
+
+          <select
+            id="avail-day-type"
+            required>
+
+            <option value="">
+              Select days
+            </option>
+
+            <option value="Weekdays">
+              Weekdays
+            </option>
+
+            <option value="Weekends">
+              Weekends
+            </option>
+
+            <option value="Both">
+              Both (Weekdays & Weekends)
+            </option>
+
+          </select>
+
+
+          <label for="avail-time-slot">
+            Time Preference (optional)
+          </label>
+
+          <select id="avail-time-slot">
+
+            <option value="">
+              Any time
+            </option>
+
+            <option value="Morning">
+              Morning
+            </option>
+
+            <option value="Afternoon">
+              Afternoon
+            </option>
+
+            <option value="Evening">
+              Evening
+            </option>
+
+            <option value="Flexible">
+              Flexible
+            </option>
+
+          </select>
+
+
+          <button type="submit">
+            Add Slot
+          </button>
+
+
+        </form>
+
+
+        <button
+          class="btn-secondary"
+          id="clear-avail-btn"
+          style="margin-top:10px;"
+          type="button">
+
+          Clear All Slots
+
+        </button>
+
+
+      </div>
+
+
+    </div>
+
+
+  </div>
+
+
+  <!-- ========================================
+       FULL SCREEN PHOTO ACTION MODAL
+  ========================================= -->
+
+  <div
+    id="photo-action-modal"
+    class="photo-action-modal">
+
+    <div class="photo-action-content">
+
+      <button
+        type="button"
+        id="close-photo-action"
+        class="photo-close-btn"
+        aria-label="Close">
+
+        ✕
+
+      </button>
+
+      <div class="large-photo-wrapper">
+
+        <img
+          id="large-profile-photo"
+          src="/uploads/profile/default-avatar.svg"
+          alt="Profile photo"
+          class="large-profile-photo">
+
+      </div>
+
+      <div class="photo-action-buttons">
+
+        <button
+          type="button"
+          id="take-photo-btn"
+          class="photo-action-btn">
+
+          <span>📷</span>
+
+          <strong>
+            Take Photo
+          </strong>
+
+        </button>
+
+        <button
+          type="button"
+          id="choose-photo-btn"
+          class="photo-action-btn">
+
+          <span>🖼️</span>
+
+          <strong>
+            Choose from Device
+          </strong>
+
+        </button>
+
+        <button
+          type="button"
+          id="remove-photo-btn"
+          class="photo-action-btn remove-photo-btn">
+
+          <span>❌</span>
+
+          <strong>
+            Remove Photo
+          </strong>
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <input
+      type="file"
+      id="profile-photo-input"
+      accept="image/jpeg,image/png,image/webp"
+      hidden>
+
+  </div>
+
+
+      <!-- ========================================
+           FULL SCREEN CAMERA
+      ========================================= -->
+
+      <div
+        id="camera-modal"
+        class="camera-modal">
+
+
+        <div class="camera-fullscreen">
+
+
+          <!-- CLOSE CAMERA -->
+          <button
+            type="button"
+            id="close-camera-btn"
+            class="camera-close-btn"
+            aria-label="Close camera">
+
+            ✕
+
+          </button>
+
+
+          <!-- CAMERA -->
+          <video
+            id="camera-video"
+            autoplay
+            playsinline>
+          </video>
+
+
+          <!-- CANVAS -->
+          <canvas
+            id="camera-canvas"
+            hidden>
+          </canvas>
+
+
+          <!-- CAMERA CONTROL -->
+          <div class="camera-controls">
+
+            <button
+              type="button"
+              id="capture-photo-btn"
+              class="capture-btn"
+              aria-label="Capture photo">
+
+              📸
+
+            </button>
+
+          </div>
+
+
+        </div>
+
+  <!-- ==========================================
+       FOOTER
+  =========================================== -->
+
+  <footer class="footer">
+
+    <h3>
+      Swap2Learn
+    </h3>
+
+    <p>
+      Exchange Skills, Grow Together
+    </p>
+
+    <p>
+      Developed by NPA
+    </p>
+
+  </footer>
+
+
+  <!-- ==========================================
+       PROFILE PAGE SCRIPT
+  =========================================== -->
+
+  <script type="module">
+
+    import './js/profile.js';
+
+    import {
+      api
+    } from './js/api.js';
+
+    import {
+      clearAvailability
+    } from './js/skills.js';
+
+    import {
+      initNotifications
+    } from './js/notifications.js';
+
+
+    /* ==========================================
+       BIO CHARACTER COUNTER
+    =========================================== */
+
+    const bioTextarea =
+      document.getElementById('edit-bio');
+
+    const bioCount =
+      document.getElementById('bio-char-count');
+
+
+    if (bioTextarea && bioCount) {
+
+      bioTextarea.addEventListener(
+        'input',
+        () => {
+
+          bioCount.textContent =
+            bioTextarea.value.length;
+
+        }
+      );
+
+    }
+
+
+    /* ==========================================
+       CLEAR AVAILABILITY
+    =========================================== */
+
+    document
+      .getElementById('clear-avail-btn')
+      ?.addEventListener(
+        'click',
+        async () => {
+
+          if (
+            !confirm(
+              'Remove all availability slots?'
+            )
+          ) {
+            return;
+          }
+
+          await clearAvailability();
+
+        }
+      );
+
+
+    /* ==========================================
+       NOTIFICATIONS
+    =========================================== */
+
+    document.addEventListener(
+      'DOMContentLoaded',
+      initNotifications
+    );
+
+  </script>
+
+
+</body>
+
+</html>

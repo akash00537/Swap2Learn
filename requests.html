@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Requests - Swap2Learn</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li id="nav-register"><a href="register.html">Register</a></li>
+      <li id="nav-login"><a href="login.html">Login</a></li>
+      <li id="nav-profile" style="display:none"><a href="profile.html">Profile</a></li>
+      <li><a href="search.html">Search</a></li>
+      <li><a href="match.html">Find Matches</a></li>
+      <li><a href="requests.html" class="nav-active">Requests <span id="nav-pending-badge" class="nav-badge" style="display:none"></span></a></li>
+      <li><a href="sessions.html">Sessions</a></li>
+      <li id="nav-logout" style="display:none"><a href="#" id="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container container-wide">
+
+    <div style="text-align:center; margin-bottom:8px;">
+      <h1 style="font-size:2.2rem;">Learning Requests</h1>
+      <p>Manage your sent and received connection requests.</p>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <button class="tab-btn tab-active" data-tab="received">
+        Received <span id="received-count-badge" class="tab-count"></span>
+      </button>
+      <button class="tab-btn" data-tab="sent">
+        Sent <span id="sent-count-badge" class="tab-count"></span>
+      </button>
+    </div>
+
+    <!-- Status filter -->
+    <div class="req-filter-row">
+      <label for="req-status-filter">Filter by status:</label>
+      <select id="req-status-filter">
+        <option value="">All</option>
+        <option value="pending">Pending</option>
+        <option value="accepted">Accepted</option>
+        <option value="completed">Completed</option>
+        <option value="rejected">Rejected</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <button id="req-refresh-btn" class="btn-req-refresh">↻ Refresh</button>
+    </div>
+
+    <!-- Error banner -->
+    <div class="error-message" id="req-error" role="alert"></div>
+
+    <!-- ── RECEIVED tab ── -->
+    <div class="tab-panel" data-panel="received">
+      <div id="received-list" class="req-list">
+        <div class="req-skeleton"></div>
+        <div class="req-skeleton"></div>
+      </div>
+    </div>
+
+    <!-- ── SENT tab ── -->
+    <div class="tab-panel tab-hidden" data-panel="sent">
+      <div id="sent-list" class="req-list">
+        <div class="req-skeleton"></div>
+        <div class="req-skeleton"></div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Footer -->
+  <footer class="footer">
+    <h3>Swap2Learn</h3>
+    <p>Exchange Skills, Grow Together</p>
+    <p>Developed by NPA</p>
+  </footer>
+
+  <script type="module">
+    import { initNavbar, requireAuth } from './js/auth.js';
+    import { initRequestsPage }        from './js/requests.js';
+    import { initNotifications }       from './js/notifications.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initNavbar();
+      const user = requireAuth();
+      if (!user) return;
+      initNotifications();
+      initRequestsPage();
+    });
+  </script>
+</body>
+</html>

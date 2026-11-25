@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Swap2Learn</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li id="nav-register"><a href="register.html">Register</a></li>
+      <li id="nav-login"><a href="login.html">Login</a></li>
+      <li id="nav-profile" style="display:none"><a href="profile.html">Profile</a></li>
+      <li><a href="search.html">Search</a></li>
+      <li><a href="match.html">My Matches</a></li>
+      <li id="nav-logout" style="display:none"><a href="#" id="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container">
+    <div class="card">
+      <h2>Welcome Back</h2>
+      <p class="card-subtitle">Log in to your Swap2Learn account</p>
+
+      <!-- Error Message -->
+      <div class="error-message" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+
+        <label for="login-email">Email Address</label>
+        <input
+          type="email"
+          id="login-email"
+          name="email"
+          placeholder="you@university.edu"
+          autocomplete="email"
+          maxlength="255"
+          required>
+
+        <label for="login-password">Password</label>
+        <div class="input-password-wrap">
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            placeholder="Your password"
+            autocomplete="current-password"
+            required>
+          <button type="button" class="btn-toggle-pw" aria-label="Show password" data-target="login-password">👁</button>
+        </div>
+
+        <button type="submit" id="login-btn">Log In</button>
+      </form>
+
+      <p class="auth-switch">Don't have an account? <a href="register.html">Create one</a></p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <h3>Swap2Learn</h3>
+    <p>Exchange Skills, Grow Together</p>
+    <p>Developed by NPA</p>
+  </footer>
+
+  <script type="module">
+    import { initLoginPage, initNavbar } from './js/auth.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initNavbar();
+      initLoginPage();
+
+      // Password visibility toggle
+      document.querySelectorAll('.btn-toggle-pw').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.dataset.target);
+          if (input.type === 'password') {
+            input.type = 'text';
+            btn.textContent = '🙈';
+          } else {
+            input.type = 'password';
+            btn.textContent = '👁';
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

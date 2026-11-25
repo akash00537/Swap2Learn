@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search - Swap2Learn</title>
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    .search-box {
+      display: flex;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(100, 80, 180, 0.2);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .search-box button {
+      min-width: 120px;
+    }
+
+    .search-info {
+      margin: 15px 0;
+      font-weight: 600;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .student-card {
+      padding: 22px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.72);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 25px rgba(70,50,120,0.12);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .student-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(70,50,120,0.18);
+    }
+
+    .student-card h3 {
+      margin-bottom: 8px;
+    }
+
+    .skill-tag {
+      display: inline-block;
+      padding: 6px 10px;
+      margin: 4px 4px 4px 0;
+      border-radius: 20px;
+      background: rgba(110, 80, 220, 0.12);
+      font-size: 13px;
+    }
+
+    .empty-search {
+      text-align: center;
+      padding: 40px 20px;
+      opacity: .7;
+    }
+
+    @media (max-width: 600px) {
+      .search-box {
+        flex-direction: column;
+      }
+
+      .search-box button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <ul>
+      <li><a href="index.html">Home</a></li>
+
+      <li id="nav-register">
+        <a href="register.html">Register</a>
+      </li>
+
+      <li id="nav-login">
+        <a href="login.html">Login</a>
+      </li>
+
+      <li id="nav-profile" style="display:none">
+        <a href="profile.html">Profile</a>
+      </li>
+
+      <li>
+        <a href="search.html">Search</a>
+      </li>
+
+      <li>
+        <a href="match.html">My Matches</a>
+      </li>
+
+      <li>
+        <a href="requests.html">
+          Requests
+          <span id="nav-pending-badge"
+                class="nav-badge"
+                style="display:none"></span>
+        </a>
+      </li>
+
+      <li id="nav-logout" style="display:none">
+        <a href="#" id="logout-link">Logout</a>
+      </li>
+    </ul>
+  </nav>
+
+
+  <!-- Main -->
+  <div class="container container-wide">
+
+    <div style="text-align:center; margin-bottom:20px;">
+      <h1>Search People</h1>
+      <p>Find people by username or skill.</p>
+    </div>
+
+    <div class="card">
+
+      <div class="search-box">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search username or skill..."
+          autocomplete="off"
+        >
+
+        <button id="search-btn">
+          Search
+        </button>
+      </div>
+
+      <div id="search-info" class="search-info"></div>
+
+      <div id="search-results" class="student-grid">
+
+        <div class="empty-search">
+          Enter a username or skill to search.
+        </div>
+
+      </div>
+
+      <div class="match-pagination">
+        <button id="load-more-search" class="btn-secondary" type="button" hidden>Load more people</button>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Footer -->
+  <footer class="footer">
+    <h3>Swap2Learn</h3>
+    <p>Exchange Skills, Grow Together</p>
+    <p>Developed by NPA</p>
+  </footer>
+
+
+  <script type="module">
+
+    import { initNavbar } from './js/auth.js';
+    import { escapeHtml, post } from './js/api.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+
+      initNavbar();
+
+      const input = document.getElementById('search-input');
+      const button = document.getElementById('search-btn');
+      const results = document.getElementById('search-results');
+      const info = document.getElementById('search-info');
+      const loadMoreButton = document.getElementById('load-more-search');
+
+      let allMatches = [];
+      let currentPage = 1;
+      let hasMoreMatches = false;
+
+
+      function getSkillNames(item) {
+
+        const skills = [];
+
+        if (Array.isArray(item.teach_pairs)) {
+          item.teach_pairs.forEach(skill => {
+            if (skill.skill_name) {
+              skills.push(skill.skill_name);
+            }
+          });
+        }
+
+        if (Array.isArray(item.learn_pairs)) {
+          item.learn_pairs.forEach(skill => {
+            if (skill.skill_name) {
+              skills.push(skill.skill_name);
+            }
+          });
+        }
+
+        if (item.offered_skill_name) {
+          skills.push(`${item.offered_skill_name} · ${item.offered_skill_level || 'Level not set'} (self-reported)`);
+        }
+
+        if (item.wanted_skill_name) {
+          skills.push(`Wants ${item.wanted_skill_name} · ${item.wanted_skill_level || 'Level not set'}`);
+        }
+
+        return [...new Set(skills)];
+      }
+
+
+      function renderResults(list) {
+
+        results.innerHTML = '';
+        loadMoreButton.hidden = !hasMoreMatches;
+
+        if (!list.length) {
+
+          results.innerHTML = `
+            <div class="empty-search">
+              <h3>No people found</h3>
+              <p>Try another username or skill.</p>
+            </div>
+          `;
+
+          info.textContent = '0 people found';
+          return;
+        }
+
+
+        info.textContent =
+          `${list.length} ${list.length === 1 ? 'person' : 'people'} found`;
+
+
+        list.forEach(student => {
+
+          const skills = getSkillNames(student);
+
+          const card = document.createElement('div');
+
+          card.className = 'student-card';
+
+          card.innerHTML = `
+
+            <h3>
+              ${escapeHtml(student.username || student.name || 'Swap2Learn member')}
+            </h3>
+
+            <p>
+              Compatibility Score:
+              <strong>
+                ${escapeHtml(student.score ?? student.match_score ?? '—')}
+              </strong>
+            </p>
+
+            <div>
+              ${
+                skills.length
+                    ? skills.map(skill =>
+                      `<span class="skill-tag">${escapeHtml(skill)}</span>`
+                    ).join('')
+                  : '<span>No skills listed</span>'
+              }
+            </div>
+
+            <br>
+
+            <a href="profile.html">
+              <button type="button">
+                View Profile
+              </button>
+            </a>
+            <div class="search-user-actions">
+              <button type="button" class="btn-secondary" data-safety="report">Report</button>
+              <button type="button" class="btn-secondary" data-safety="block">Block</button>
+            </div>
+          `;
+
+          results.appendChild(card);
+
+          card.querySelector('[data-safety="report"]').addEventListener('click', async (event) => {
+            const reason = prompt('Why are you reporting this user?');
+            if (!reason?.trim()) return;
+            const reportButton = event.currentTarget;
+            reportButton.disabled = true;
+            try {
+              await post(`/safety/${student.id}/report`, { reason: reason.trim() });
+              reportButton.textContent = 'Reported';
+            } catch (error) {
+              reportButton.disabled = false;
+              alert(error.message);
+            }
+          });
+
+          card.querySelector('[data-safety="block"]').addEventListener('click', async (event) => {
+            if (!confirm('Block this user? They will no longer appear in your matches.')) return;
+            const blockButton = event.currentTarget;
+            blockButton.disabled = true;
+            try {
+              await post(`/safety/${student.id}/block`, {});
+              allMatches = allMatches.filter((match) => String(match.id) !== String(student.id));
+              performSearch();
+            } catch (error) {
+              blockButton.disabled = false;
+              alert(error.message);
+            }
+          });
+
+        });
+
+      }
+
+
+      async function loadSearchData(page = 1, append = false) {
+
+        const token =
+          localStorage.getItem('accessToken') ||
+          localStorage.getItem('token');
+
+        if (!token) {
+
+          results.innerHTML = `
+            <div class="empty-search">
+              <h3>Please login first</h3>
+              <p>Login to search people.</p>
+              <br>
+              <a href="login.html">
+                <button>Login</button>
+              </a>
+            </div>
+          `;
+
+          return;
+        }
+
+
+        if (!append) results.innerHTML = `
+          <div class="empty-search">
+            Loading people...
+          </div>
+        `;
+        loadMoreButton.disabled = true;
+
+
+        try {
+
+          const response = await fetch(`/api/matches?page=${page}&limit=20`, {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+
+
+          if (!response.ok) {
+            throw new Error('Unable to load people');
+          }
+
+
+          const data = await response.json();
+
+          const pageResults = Array.isArray(data) ? data : (data.results || data.matches || data.data || []);
+          allMatches = append ? [...allMatches, ...pageResults] : pageResults;
+          currentPage = Number(data.page || page);
+          hasMoreMatches = Boolean(data.hasMore);
+
+          performSearch();
+
+        } catch (error) {
+
+          console.error(error);
+
+          results.innerHTML = `
+            <div class="empty-search">
+              <h3>Unable to load people</h3>
+              <p>
+                Please make sure you are logged in
+                and the server is running.
+              </p>
+            </div>
+          `;
+
+        } finally {
+          loadMoreButton.disabled = false;
+          loadMoreButton.hidden = !hasMoreMatches;
+        }
+
+      }
+
+
+      function performSearch() {
+
+        const query =
+          input.value.trim().toLowerCase();
+
+
+        if (!query) {
+          renderResults(allMatches);
+          return;
+        }
+
+
+        const filtered = allMatches.filter(student => {
+
+          const username =
+            String(
+              student.username ||
+              student.name ||
+              ''
+            ).toLowerCase();
+
+
+          const skills =
+            getSkillNames(student)
+              .join(' ')
+              .toLowerCase();
+
+
+          return (
+            username.includes(query) ||
+            skills.includes(query)
+          );
+
+        });
+
+
+        renderResults(filtered);
+
+      }
+
+
+      button.addEventListener(
+        'click',
+        performSearch
+      );
+
+
+      input.addEventListener(
+        'keydown',
+        event => {
+
+          if (event.key === 'Enter') {
+            performSearch();
+          }
+
+        }
+      );
+
+
+      input.addEventListener(
+        'input',
+        () => {
+
+          if (!input.value.trim()) {
+            renderResults(allMatches);
+          }
+
+        }
+      );
+
+
+      loadSearchData();
+
+    });
+
+      loadMoreButton.addEventListener('click', () => {
+        if (hasMoreMatches) loadSearchData(currentPage + 1, true);
+      });
+
+  </script>
+
+</body>
+</html>
