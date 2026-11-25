@@ -1,22 +1,63 @@
+
 const fs = require('fs');
 const path = require('path');
 const { pool } = require('./db');
-require('dotenv').config();
 
 (async () => {
+  let client;
+
   try {
-    await pool.query(`CREATE TABLE IF NOT EXISTS _migrations (id SERIAL PRIMARY KEY, filename VARCHAR(255) UNIQUE NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    client = await pool.connect();
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS _migrations (
+        id SERIAL PRIMARY KEY,
+        filename VARCHAR(255) UNIQUE NOT NULL,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
     const dir = path.join(__dirname, '..', 'migrations');
-    for (const filename of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
-      const done = await pool.query('SELECT 1 FROM _migrations WHERE filename=$1', [filename]);
-      if (done.rowCount) continue;
-      const sql = fs.readFileSync(path.join(dir, filename), 'utf8');
-      await pool.query('BEGIN');
-      await pool.query(sql);
-      await pool.query('INSERT INTO _migrations(filename) VALUES($1)', [filename]);
-      await pool.query('COMMIT');
-      console.log(`Applied ${filename}`);
+    const files = fs.readdirSync(dir)
+      .filter(f => f.endsWith('.sql'))
+      .sort();
+
+    for (const filename of files) {
+      const done = await client.query(
+        'SELECT 1 FROM _migrations WHERE filename=$1',
+        [filename]
+      );
+
+      if (done.rowCount) {
+        console.log(`Skipped ${filename}`);
+        continue;
+      }
+
+      const sql = fs.readFileSync(
+        path.join(dir, filename), 'utf8'
+      );
+
+      try {
+        await client.query('BEGIN');
+        await client.query(sql);
+        await client.query(
+          'INSERT INTO _migrations(filename) VALUES($1)',
+          [filename]
+        );
+        await client.query('COMMIT');
+        console.log(`Applied ${filename}`);
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
     }
+
+    console.log('All migrations completed.');
+  } catch (error) {
+    console.error('Migration failed:', error.message);
+    process.exitCode = 1;
+  } finally {
+    if (client) client.release();
     await pool.end();
-  } catch (e) { console.error(e); try { await pool.query('ROLLBACK'); } catch {} process.exit(1); }
+  }
 })();
