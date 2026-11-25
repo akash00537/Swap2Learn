@@ -25,8 +25,7 @@ function emailTransport() {
 }
 
 function captchaRequired() {
-  return process.env.NODE_ENV === 'production'
-    || Boolean(process.env.TURNSTILE_SITE_KEY || process.env.TURNSTILE_SECRET_KEY);
+  return turnstileConfigured();
 }
 
 function turnstileConfigured() {
@@ -34,9 +33,6 @@ function turnstileConfigured() {
 }
 
 router.get('/signup-config', (req, res) => {
-  if (captchaRequired() && !turnstileConfigured()) {
-    return res.status(503).json({ error: 'CAPTCHA is not configured yet' });
-  }
   res.json({
     captchaRequired: captchaRequired(),
     captchaSiteKey: captchaRequired() ? process.env.TURNSTILE_SITE_KEY : ''
@@ -90,7 +86,6 @@ router.post('/register', async (req, res, next) => {
     }
 
     const captcha = await verifyTurnstile(captchaToken, req.ip);
-    if (!captcha.configured) return res.status(503).json({ error: 'CAPTCHA is not configured yet' });
     if (!captcha.success) return res.status(400).json({ error: 'Complete the CAPTCHA and try again' });
 
     const developmentOtpEnabled = process.env.NODE_ENV !== 'production' && process.env.DEV_EMAIL_OTP === 'true';

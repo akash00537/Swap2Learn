@@ -4,7 +4,7 @@ This bundle keeps the existing HTML/CSS/Vanilla JS UI and connects it to the Nod
 
 ## Run
 
-1. Create `.env` from `.env.example`; set the PostgreSQL connection and a strong `JWT_SECRET`. For local signup testing, `DEV_EMAIL_OTP=true` shows the OTP on the verification page. For real email delivery, set SMTP credentials. Production ignores the development OTP and requires SMTP plus Cloudflare Turnstile keys. Add Twilio Verify credentials only if enabling optional SMS OTP.
+1. Create `.env` from `.env.example`; set the PostgreSQL connection and a strong `JWT_SECRET`. For local signup testing, `DEV_EMAIL_OTP=true` shows the OTP on the verification page. For real email delivery, set SMTP credentials. Production ignores the development OTP and requires SMTP. Cloudflare Turnstile is optional; configure both keys to enable it.
 2. Install dependencies:
    `npm install`
 3. Run database migration:

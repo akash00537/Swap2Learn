@@ -7,7 +7,7 @@ This project can run as one hosted service: Express serves the HTML/CSS/JS site 
 1. Put the contents of this project folder in the root of a GitHub repository. The repository root should contain `render.yaml` and `package.json`.
 2. Push the repository to GitHub.
 3. In Render, choose **New > Blueprint**, connect the repository, and deploy the Blueprint. Render reads `render.yaml` and provisions the services.
-4. Configure `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` for an SMTP account that can send signup verification emails. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` from Cloudflare Turnstile; CAPTCHA is required in production. To offer optional SMS verification, also configure the three `TWILIO_*` environment values from a Twilio Verify service.
+4. Configure `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` for an SMTP account that can send signup verification emails. Cloudflare Turnstile is optional; configure both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to enable it.
 5. Wait for the first deploy to finish. The start command runs `npm run migrate` before starting the API.
 6. Open the web service URL from Render. Check `<your-service-url>/api/health`; it should report `"ok": true` and `"database": "connected"`.
 
