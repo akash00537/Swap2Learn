@@ -175,6 +175,7 @@ export function logout() {
 }
 
 export function initNavbar() {
+	const navbar = document.querySelector('.navbar');
 	const user = currentUser();
 	document.querySelectorAll('#nav-register,#nav-login').forEach((item) => {
 		item.style.display = user ? 'none' : '';
@@ -187,6 +188,44 @@ export function initNavbar() {
 		document.getElementById('logout-link')?.addEventListener('click', (event) => {
 			event.preventDefault();
 			logout();
+		});
+	}
+
+	if (navbar && !navbar.querySelector('.navbar-toggle')) {
+		const links = navbar.querySelector('ul');
+		if (!links) return;
+
+		links.id = links.id || 'site-navigation';
+		const toggle = document.createElement('button');
+		toggle.className = 'navbar-toggle';
+		toggle.type = 'button';
+		toggle.textContent = '☰ Menu';
+		toggle.setAttribute('aria-controls', links.id);
+		toggle.setAttribute('aria-expanded', 'false');
+		toggle.setAttribute('aria-label', 'Open navigation menu');
+		navbar.insertBefore(toggle, links);
+
+		const closeMenu = () => {
+			navbar.classList.remove('is-open');
+			toggle.setAttribute('aria-expanded', 'false');
+			toggle.setAttribute('aria-label', 'Open navigation menu');
+			toggle.textContent = '☰ Menu';
+		};
+
+		toggle.addEventListener('click', () => {
+			const isOpen = navbar.classList.toggle('is-open');
+			toggle.setAttribute('aria-expanded', String(isOpen));
+			toggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+			toggle.textContent = isOpen ? '✕ Close' : '☰ Menu';
+		});
+		links.addEventListener('click', (event) => {
+			if (event.target.closest('a')) closeMenu();
+		});
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') closeMenu();
+		});
+		document.addEventListener('click', (event) => {
+			if (!navbar.contains(event.target)) closeMenu();
 		});
 	}
 }

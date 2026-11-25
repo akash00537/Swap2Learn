@@ -476,14 +476,14 @@
         }
       );
 
+      loadMoreButton.addEventListener('click', () => {
+        if (hasMoreMatches) loadSearchData(currentPage + 1, true);
+      });
+
 
       loadSearchData();
 
     });
-
-      loadMoreButton.addEventListener('click', () => {
-        if (hasMoreMatches) loadSearchData(currentPage + 1, true);
-      });
 
   </script>
 
