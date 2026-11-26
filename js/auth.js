@@ -38,6 +38,9 @@ export function initRegisterPage() {
 	let captchaWidgetId;
 	const setupPromise = get('/auth/signup-config').then(async (config) => {
 		signupConfig = config;
+		if (!config.emailVerificationAvailable) {
+			msg(error, 'Email verification is not configured on the server. Please contact support.');
+		}
 		if (!config.captchaRequired) return;
 
 		await new Promise((resolve, reject) => {
@@ -68,6 +71,10 @@ export function initRegisterPage() {
 	const requestCode = async (button) => {
 		await setupPromise;
 		if (!signupConfig) return;
+		if (!signupConfig.emailVerificationAvailable) {
+			msg(error, 'Email verification is not configured on the server. Please contact support.');
+			return;
+		}
 		const data = signupData();
 		if (signupConfig.captchaRequired && !data.captcha_token) {
 			msg(error, 'Complete the CAPTCHA and try again');

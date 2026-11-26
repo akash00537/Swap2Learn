@@ -1,0 +1,9 @@
+.git
+node_modules
+.env
+.env.*
+public/uploads/profile/*
+!public/uploads/profile/default-avatar.svg
+backups
+data
+swap2learn-neon.dump

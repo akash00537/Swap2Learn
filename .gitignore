@@ -4,5 +4,9 @@ node_modules/
 !.env.example
 public/uploads/profile/*
 !public/uploads/profile/default-avatar.svg
+!.env.vps.example
+/backups/
+/data/
+/swap2learn-neon.dump
 npm-debug.log*
 .DS_Store

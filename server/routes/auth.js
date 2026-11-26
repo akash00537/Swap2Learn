@@ -2,26 +2,14 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 const { pool } = require('../config/db');
+const { getEmailDeliveryConfig, sendVerificationEmail } = require('../services/email');
 const router = express.Router();
 
 function token(user) { return jwt.sign({ id: user.id, username: user.username, email: user.email }, process.env.JWT_SECRET, { expiresIn: '2h' }); }
 
 function verificationHash(email, code) {
   return crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${email}:${code}`).digest('hex');
-}
-
-function emailTransport() {
-  const options = {
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === 'true'
-  };
-  if (process.env.SMTP_USER) {
-    options.auth = { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS };
-  }
-  return nodemailer.createTransport(options);
 }
 
 function captchaRequired() {
@@ -32,10 +20,18 @@ function turnstileConfigured() {
   return Boolean(process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY);
 }
 
+function developmentOtpEnabled() {
+  return process.env.NODE_ENV !== 'production' && process.env.DEV_EMAIL_OTP === 'true';
+}
+
 router.get('/signup-config', (req, res) => {
+  const devOtpEnabled = developmentOtpEnabled();
   res.json({
     captchaRequired: captchaRequired(),
-    captchaSiteKey: captchaRequired() ? process.env.TURNSTILE_SITE_KEY : ''
+    captchaSiteKey: captchaRequired() ? process.env.TURNSTILE_SITE_KEY : '',
+    emailVerificationAvailable: Boolean(
+      process.env.JWT_SECRET && (devOtpEnabled || getEmailDeliveryConfig())
+    )
   });
 });
 
@@ -88,17 +84,12 @@ router.post('/register', async (req, res, next) => {
     const captcha = await verifyTurnstile(captchaToken, req.ip);
     if (!captcha.success) return res.status(400).json({ error: 'Complete the CAPTCHA and try again' });
 
-    const developmentOtpEnabled = process.env.NODE_ENV !== 'production' && process.env.DEV_EMAIL_OTP === 'true';
-    const smtpConfigured = Boolean(
-      process.env.SMTP_HOST
-      && (process.env.SMTP_FROM || process.env.SMTP_USER)
-      && (!process.env.SMTP_USER || process.env.SMTP_PASS)
-    );
-    if (!process.env.JWT_SECRET || (!smtpConfigured && !developmentOtpEnabled)) {
-      return res.status(503).json({ error: 'Email verification is not configured yet' });
-    }
-    if (!developmentOtpEnabled && process.env.SMTP_HOST && !smtpConfigured) {
-      return res.status(503).json({ error: 'Email verification is not configured yet' });
+    const useDevelopmentOtp = developmentOtpEnabled();
+    const emailConfig = getEmailDeliveryConfig();
+    if (!process.env.JWT_SECRET || (!emailConfig && !useDevelopmentOtp)) {
+      return res.status(503).json({
+        error: 'Email verification is not configured. Please contact the site administrator.'
+      });
     }
 
     await pool.query('DELETE FROM signup_verifications WHERE expires_at <= NOW()');
@@ -120,24 +111,29 @@ router.post('/register', async (req, res, next) => {
       [email, username, fullName, hash, codeHash]
     );
     try {
-      if (developmentOtpEnabled) {
+      if (useDevelopmentOtp) {
         console.info(`Development email OTP for ${email}: ${code}`);
       } else {
-        await emailTransport().sendMail({
-          from: process.env.SMTP_FROM || process.env.SMTP_USER,
-          to: email,
-          subject: 'Your Swap2Learn verification code',
-          text: `Hi ${fullName},\n\nYour Swap2Learn verification code is ${code}. It expires in 10 minutes.\n\nIf you did not request this, you can ignore this email.`
-        });
+        await sendVerificationEmail({ to: email, fullName, code });
       }
     } catch (error) {
-      await pool.query('DELETE FROM signup_verifications WHERE email=$1 AND code_hash=$2', [email, codeHash]).catch(() => {});
+      console.error('Signup verification email delivery failed', {
+        provider: emailConfig?.provider || 'development',
+        status: error.status || null,
+        code: error.code || null,
+        message: error.message
+      });
+      try {
+        await pool.query('DELETE FROM signup_verifications WHERE email=$1 AND code_hash=$2', [email, codeHash]);
+      } catch (cleanupError) {
+        console.error('Could not remove pending signup after email delivery failure', cleanupError.message);
+      }
       return res.status(503).json({ error: 'Could not send the verification email. Check the address or try again later.' });
     }
 
     res.status(200).json({
-      message: developmentOtpEnabled ? 'Development verification code ready' : 'Verification code sent',
-      ...(developmentOtpEnabled ? { development_code: code } : {})
+      message: useDevelopmentOtp ? 'Development verification code ready' : 'Verification code sent',
+      ...(useDevelopmentOtp ? { development_code: code } : {})
     });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'Email or username already has a pending signup' });
