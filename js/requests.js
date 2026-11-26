@@ -46,13 +46,19 @@ export async function initRequestsPage() {
 			const name = incoming ? request.requester_username : request.addressee_username;
 			const peerId = incoming ? request.requester_id : request.addressee_id;
 			let actions = '';
+			const hasSkillMatch = Boolean(request.offered_skill || request.wanted_skill);
+			const skillSummary = hasSkillMatch
+				? `${request.offered_skill || 'No skill selected'} → ${request.wanted_skill || 'No skill selected'}`
+				: 'General connection request';
 
 			if (request.status === 'pending' && incoming) {
 				actions = `<button data-action="accept" data-id="${request.id}">Accept</button> <button data-action="reject" data-id="${request.id}">Reject</button>`;
 			} else if (request.status === 'pending' && !incoming) {
 				actions = `<button data-action="cancel" data-id="${request.id}">Cancel request</button>`;
 			} else if (request.status === 'accepted') {
-				actions = `<a class="btn-primary" href="sessions.html?request=${encodeURIComponent(request.id)}">Plan or view session</a>`;
+				actions = hasSkillMatch
+					? `<a class="btn-primary" href="sessions.html?request=${encodeURIComponent(request.id)}">Plan or view session</a>`
+					: `<p>Connection accepted. To plan a learning session, find a shared skill and send a skill request from <a href="match.html">My Matches</a>.</p>`;
 			}
 
 			const rating = request.status === 'completed'
@@ -61,7 +67,7 @@ export async function initRequestsPage() {
 
 			return `<div class="card">
 				<b>${escapeHtml(name)}</b>
-				<p>${escapeHtml(request.offered_skill)} → ${escapeHtml(request.wanted_skill)}</p>
+				<p>${escapeHtml(skillSummary)}</p>
 				<p>Status: ${escapeHtml(request.status)}</p>
 				${actions}${rating}
 				<div class="request-safety-actions">

@@ -124,11 +124,11 @@ router.post('/request', auth, async (req, res, next) => {
     if (!addressee_id || addressee_id === req.user.id) {
       return res.status(400).json({ error: 'Choose another user to send a request' });
     }
-    if ((!offeredSkillId && !wantedSkillId)
-      || (offeredSkillId !== null && (!Number.isInteger(offeredSkillId) || offeredSkillId < 1))
+    if ((offeredSkillId !== null && (!Number.isInteger(offeredSkillId) || offeredSkillId < 1))
       || (wantedSkillId !== null && (!Number.isInteger(wantedSkillId) || wantedSkillId < 1))) {
-      return res.status(400).json({ error: 'Choose at least one valid matched skill' });
+      return res.status(400).json({ error: 'Choose valid matched skills' });
     }
+    const hasSkillRequest = Boolean(offeredSkillId || wantedSkillId);
 
     const target = await pool.query('SELECT 1 FROM users WHERE id=$1 AND is_active=true', [addressee_id]);
     if (!target.rowCount) return res.status(404).json({ error: 'User not found' });
@@ -184,8 +184,12 @@ router.post('/request', auth, async (req, res, next) => {
 
     const existing = await pool.query(
       `SELECT 1 FROM match_requests
-       WHERE requester_id=$1 AND addressee_id=$2 AND status IN ('pending','accepted')`,
-      [req.user.id, addressee_id]
+       WHERE status IN ('pending','accepted')
+         AND ((requester_id=$1 AND addressee_id=$2)
+           OR (requester_id=$2 AND addressee_id=$1))
+         AND ($3=FALSE OR status='pending'
+           OR offered_skill_id IS NOT NULL OR wanted_skill_id IS NOT NULL)`,
+      [req.user.id, addressee_id, hasSkillRequest]
     );
     if (existing.rowCount) return res.status(409).json({ error: 'You already have an active request with this user' });
 
@@ -196,8 +200,14 @@ router.post('/request', auth, async (req, res, next) => {
     );
     await pool.query(
       `INSERT INTO notifications(user_id,type,title,body)
-       VALUES($1,'match_request','New learning request','Someone wants to connect with you on Swap2Learn')`,
-      [addressee_id]
+       VALUES($1,'match_request',$2,$3)`,
+      [
+        addressee_id,
+        hasSkillRequest ? 'New learning request' : 'New connection request',
+        hasSkillRequest
+          ? 'Someone wants to exchange skills with you on Swap2Learn'
+          : 'Someone wants to connect with you on Swap2Learn'
+      ]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {

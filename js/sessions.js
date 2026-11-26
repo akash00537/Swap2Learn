@@ -165,7 +165,10 @@ export async function initSessionsPage() {
 
   function renderRequests(preferredId = '') {
     const activeRequestIds = new Set(sessions.filter(session => ['proposed', 'confirmed'].includes(session.status)).map(session => session.match_request_id));
-    const eligible = requests.filter(request => request.status === 'accepted' && !activeRequestIds.has(request.id));
+    const acceptedRequests = requests.filter(request => request.status === 'accepted');
+    const eligible = acceptedRequests.filter(request =>
+      (request.offered_skill_id || request.wanted_skill_id) && !activeRequestIds.has(request.id)
+    );
     requestSelect.replaceChildren(new Option('Choose a match', ''));
     eligible.forEach(request => {
       const peer = request.requester_id === currentUser.id ? request.addressee_username : request.requester_username;
@@ -175,7 +178,11 @@ export async function initSessionsPage() {
     if (eligible.some(request => request.id === requested)) requestSelect.value = requested;
     populateDirections();
     form.hidden = eligible.length === 0;
-    if (!eligible.length) notice.textContent = 'No accepted matches need a session proposal right now. Active sessions appear below.';
+    if (!eligible.length) {
+      notice.textContent = acceptedRequests.length
+        ? 'Accepted connections without a matched skill cannot schedule sessions. Find a shared skill and send a skill request from My Matches.'
+        : 'No accepted skill matches need a session proposal right now. Active sessions appear below.';
+    }
     else notice.textContent = '';
   }
 

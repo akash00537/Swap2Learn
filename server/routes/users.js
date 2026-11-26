@@ -345,7 +345,140 @@ router.put(
   }
 );
 
+// =====================================================
+// SEARCH ALL ACTIVE USERS
+// =====================================================
 
+router.get('/search', auth, async (req, res, next) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const page = Number(req.query.page || 1);
+    const limit = Number(req.query.limit || 20);
+    if (query.length > 100) {
+      return res.status(400).json({ error: 'Search query is too long' });
+    }
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+      return res.status(400).json({ error: 'Page must be positive; limit must be between 1 and 50' });
+    }
+
+    const offset = (page - 1) * limit;
+    if (!Number.isSafeInteger(offset) || offset > 100000) {
+      return res.status(400).json({ error: 'Page is too far ahead; narrow your search and try again' });
+    }
+    const pattern = `%${query.replace(/[!%_]/g, '!$&')}%`;
+
+    const result = await pool.query(
+      `SELECT
+         u.id,
+         u.username,
+         p.full_name,
+         p.university,
+         p.profile_picture,
+         COALESCE((
+           SELECT jsonb_agg(jsonb_build_object(
+             'skill_name', user_skills.name,
+             'type', user_skills.type
+           ) ORDER BY user_skills.name, user_skills.type)
+           FROM (
+             SELECT s.name, 'teach'::text AS type
+             FROM user_skills_offered uso
+             JOIN skills s ON s.id = uso.skill_id
+             WHERE uso.user_id=u.id
+             UNION ALL
+             SELECT s.name, 'learn'::text AS type
+             FROM user_skills_wanted usw
+             JOIN skills s ON s.id = usw.skill_id
+             WHERE usw.user_id=u.id
+           ) user_skills
+         ), '[]'::jsonb) AS skills,
+         connection.status AS request_status,
+         connection.requester_id=$1 AS request_sent_by_me
+       FROM users u
+       LEFT JOIN user_profiles p ON p.user_id = u.id
+       LEFT JOIN LATERAL (
+         SELECT mr.status, mr.requester_id
+         FROM match_requests mr
+         WHERE mr.status IN ('pending', 'accepted')
+           AND ((mr.requester_id=$1 AND mr.addressee_id=u.id)
+             OR (mr.requester_id=u.id AND mr.addressee_id=$1))
+         ORDER BY mr.created_at DESC
+         LIMIT 1
+       ) connection ON TRUE
+       WHERE u.is_active = TRUE
+         AND u.id <> $1
+         AND NOT EXISTS (
+           SELECT 1 FROM user_blocks b
+           WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+              OR (b.blocker_id = u.id AND b.blocked_id = $1)
+         )
+         AND (
+           u.username ILIKE $2 ESCAPE '!'
+           OR COALESCE(p.full_name, '') ILIKE $2 ESCAPE '!'
+           OR EXISTS (
+             SELECT 1
+             FROM user_skills_offered uso
+             JOIN skills s ON s.id = uso.skill_id
+             WHERE uso.user_id = u.id
+               AND s.name ILIKE $2 ESCAPE '!'
+           )
+           OR EXISTS (
+             SELECT 1
+             FROM user_skills_wanted usw
+             JOIN skills s ON s.id = usw.skill_id
+             WHERE usw.user_id = u.id
+               AND s.name ILIKE $2 ESCAPE '!'
+           )
+         )
+       ORDER BY u.username ASC, u.id ASC
+       LIMIT $3 OFFSET $4`,
+      [req.user.id, pattern, limit, offset]
+    );
+
+    const count = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM users u
+       LEFT JOIN user_profiles p ON p.user_id = u.id
+       WHERE u.is_active = TRUE
+         AND u.id <> $1
+         AND NOT EXISTS (
+           SELECT 1 FROM user_blocks b
+           WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+              OR (b.blocker_id = u.id AND b.blocked_id = $1)
+         )
+         AND (
+           u.username ILIKE $2 ESCAPE '!'
+           OR COALESCE(p.full_name, '') ILIKE $2 ESCAPE '!'
+           OR EXISTS (
+             SELECT 1
+             FROM user_skills_offered uso
+             JOIN skills s ON s.id = uso.skill_id
+             WHERE uso.user_id = u.id
+               AND s.name ILIKE $2 ESCAPE '!'
+           )
+           OR EXISTS (
+             SELECT 1
+             FROM user_skills_wanted usw
+             JOIN skills s ON s.id = usw.skill_id
+             WHERE usw.user_id = u.id
+               AND s.name ILIKE $2 ESCAPE '!'
+           )
+         )`,
+      [req.user.id, pattern]
+    );
+    const total = Number(count.rows[0].total);
+
+    res.json({
+      results: result.rows,
+      page,
+      limit,
+      total,
+      hasMore: offset + result.rows.length < total
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
 // =====================================================
 // EXPORT ROUTER
 // =====================================================

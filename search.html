@@ -71,6 +71,13 @@
       opacity: .7;
     }
 
+    .search-user-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
     @media (max-width: 600px) {
       .search-box {
         flex-direction: column;
@@ -131,7 +138,7 @@
 
     <div style="text-align:center; margin-bottom:20px;">
       <h1>Search People</h1>
-      <p>Find people by username or skill.</p>
+      <p>Browse all active members or search by name, username, or skill.</p>
     </div>
 
     <div class="card">
@@ -140,7 +147,7 @@
         <input
           type="text"
           id="search-input"
-          placeholder="Search username or skill..."
+          placeholder="Search name, username, or skill..."
           autocomplete="off"
         >
 
@@ -154,7 +161,7 @@
       <div id="search-results" class="student-grid">
 
         <div class="empty-search">
-          Enter a username or skill to search.
+          Loading registered members...
         </div>
 
       </div>
@@ -179,7 +186,7 @@
   <script type="module">
 
     import { initNavbar } from './js/auth.js';
-    import { escapeHtml, post } from './js/api.js';
+    import { escapeHtml, get, post } from './js/api.js';
 
     document.addEventListener('DOMContentLoaded', () => {
 
@@ -194,11 +201,22 @@
       let allMatches = [];
       let currentPage = 1;
       let hasMoreMatches = false;
+      let totalPeople = 0;
+      let searchTimer = null;
+      let searchRequestId = 0;
 
 
       function getSkillNames(item) {
 
         const skills = [];
+
+        if (Array.isArray(item.skills)) {
+          item.skills.forEach(skill => {
+            if (skill.skill_name) {
+              skills.push(`${skill.type === 'teach' ? 'Teaches' : 'Wants'} ${skill.skill_name}`);
+            }
+          });
+        }
 
         if (Array.isArray(item.teach_pairs)) {
           item.teach_pairs.forEach(skill => {
@@ -238,17 +256,16 @@
           results.innerHTML = `
             <div class="empty-search">
               <h3>No people found</h3>
-              <p>Try another username or skill.</p>
+              <p>Try another name, username, or skill.</p>
             </div>
           `;
 
-          info.textContent = '0 people found';
+          info.textContent = `${totalPeople} people found`;
           return;
         }
 
-
         info.textContent =
-          `${list.length} ${list.length === 1 ? 'person' : 'people'} found`;
+          `${totalPeople} ${totalPeople === 1 ? 'person' : 'people'} found`;
 
 
         list.forEach(student => {
@@ -259,18 +276,22 @@
 
           card.className = 'student-card';
 
+          let connectionAction = '';
+          if (student.request_status === 'accepted') {
+            connectionAction = '<a class="btn-secondary" href="requests.html">Connected · View request</a>';
+          } else if (student.request_status === 'pending' && student.request_sent_by_me) {
+            connectionAction = '<button type="button" class="btn-secondary" disabled>Request sent</button>';
+          } else if (student.request_status === 'pending') {
+            connectionAction = '<a class="btn-secondary" href="requests.html">Respond to request</a>';
+          } else {
+            connectionAction = '<button type="button" data-action="connect">Send Request</button>';
+          }
+
           card.innerHTML = `
 
-            <h3>
-              ${escapeHtml(student.username || student.name || 'Swap2Learn member')}
-            </h3>
-
-            <p>
-              Compatibility Score:
-              <strong>
-                ${escapeHtml(student.score ?? student.match_score ?? '—')}
-              </strong>
-            </p>
+            <h3>${escapeHtml(student.full_name || student.username || 'Swap2Learn member')}</h3>
+            ${student.username ? `<p>@${escapeHtml(student.username)}</p>` : ''}
+            ${student.university ? `<p>${escapeHtml(student.university)}</p>` : ''}
 
             <div>
               ${
@@ -284,18 +305,29 @@
 
             <br>
 
-            <a href="profile.html">
-              <button type="button">
-                View Profile
-              </button>
-            </a>
             <div class="search-user-actions">
+              ${connectionAction}
               <button type="button" class="btn-secondary" data-safety="report">Report</button>
               <button type="button" class="btn-secondary" data-safety="block">Block</button>
             </div>
           `;
 
           results.appendChild(card);
+
+          const connectButton = card.querySelector('[data-action="connect"]');
+          connectButton?.addEventListener('click', async () => {
+            connectButton.disabled = true;
+            try {
+              await post('/matches/request', { addressee_id: student.id });
+              student.request_status = 'pending';
+              student.request_sent_by_me = true;
+              connectButton.textContent = 'Request sent';
+              connectButton.classList.add('btn-secondary');
+            } catch (error) {
+              connectButton.disabled = false;
+              alert(error.message);
+            }
+          });
 
           card.querySelector('[data-safety="report"]').addEventListener('click', async (event) => {
             const reason = prompt('Why are you reporting this user?');
@@ -318,7 +350,7 @@
             try {
               await post(`/safety/${student.id}/block`, {});
               allMatches = allMatches.filter((match) => String(match.id) !== String(student.id));
-              performSearch();
+              await loadSearchData(1, false);
             } catch (error) {
               blockButton.disabled = false;
               alert(error.message);
@@ -332,11 +364,10 @@
 
       async function loadSearchData(page = 1, append = false) {
 
-        const token =
-          localStorage.getItem('accessToken') ||
-          localStorage.getItem('token');
+        const requestId = ++searchRequestId;
+        const query = input.value.trim();
 
-        if (!token) {
+        if (!localStorage.getItem('accessToken') && !localStorage.getItem('token')) {
 
           results.innerHTML = `
             <div class="empty-search">
@@ -349,107 +380,60 @@
             </div>
           `;
 
+          loadMoreButton.hidden = true;
           return;
         }
 
-
-        if (!append) results.innerHTML = `
-          <div class="empty-search">
-            Loading people...
-          </div>
-        `;
+        if (!append) {
+          hasMoreMatches = false;
+          totalPeople = 0;
+          loadMoreButton.hidden = true;
+          results.innerHTML = `
+            <div class="empty-search">
+              Loading people...
+            </div>
+          `;
+        }
         loadMoreButton.disabled = true;
 
 
         try {
 
-          const response = await fetch(`/api/matches?page=${page}&limit=20`, {
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          });
-
-
-          if (!response.ok) {
-            throw new Error('Unable to load people');
-          }
-
-
-          const data = await response.json();
-
-          const pageResults = Array.isArray(data) ? data : (data.results || data.matches || data.data || []);
+          const data = await get(`/users/search?q=${encodeURIComponent(query)}&page=${page}&limit=20`);
+          if (requestId !== searchRequestId) return;
+          const pageResults = Array.isArray(data.results) ? data.results : [];
           allMatches = append ? [...allMatches, ...pageResults] : pageResults;
           currentPage = Number(data.page || page);
           hasMoreMatches = Boolean(data.hasMore);
-
-          performSearch();
+          totalPeople = Number(data.total || 0);
+          renderResults(allMatches);
 
         } catch (error) {
 
-          console.error(error);
+          if (requestId !== searchRequestId) return;
 
           results.innerHTML = `
             <div class="empty-search">
               <h3>Unable to load people</h3>
-              <p>
-                Please make sure you are logged in
-                and the server is running.
-              </p>
+              <p>${escapeHtml(error.message)}</p>
             </div>
           `;
 
         } finally {
-          loadMoreButton.disabled = false;
-          loadMoreButton.hidden = !hasMoreMatches;
+          if (requestId === searchRequestId) {
+            loadMoreButton.disabled = false;
+            loadMoreButton.hidden = !hasMoreMatches;
+          }
         }
 
       }
-
-
-      function performSearch() {
-
-        const query =
-          input.value.trim().toLowerCase();
-
-
-        if (!query) {
-          renderResults(allMatches);
-          return;
-        }
-
-
-        const filtered = allMatches.filter(student => {
-
-          const username =
-            String(
-              student.username ||
-              student.name ||
-              ''
-            ).toLowerCase();
-
-
-          const skills =
-            getSkillNames(student)
-              .join(' ')
-              .toLowerCase();
-
-
-          return (
-            username.includes(query) ||
-            skills.includes(query)
-          );
-
-        });
-
-
-        renderResults(filtered);
-
-      }
-
 
       button.addEventListener(
         'click',
-        performSearch
+        () => {
+          clearTimeout(searchTimer);
+          loadSearchData();
+        }
       );
 
 
@@ -458,7 +442,8 @@
         event => {
 
           if (event.key === 'Enter') {
-            performSearch();
+            clearTimeout(searchTimer);
+            loadSearchData();
           }
 
         }
@@ -468,11 +453,9 @@
       input.addEventListener(
         'input',
         () => {
-
-          if (!input.value.trim()) {
-            renderResults(allMatches);
-          }
-
+          clearTimeout(searchTimer);
+          searchRequestId += 1;
+          searchTimer = setTimeout(() => loadSearchData(), 300);
         }
       );
 
