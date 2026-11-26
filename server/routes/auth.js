@@ -1,16 +1,10 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const { pool } = require('../config/db');
-const { getEmailDeliveryConfig, sendVerificationEmail } = require('../services/email');
 const router = express.Router();
 
 function token(user) { return jwt.sign({ id: user.id, username: user.username, email: user.email }, process.env.JWT_SECRET, { expiresIn: '2h' }); }
-
-function verificationHash(email, code) {
-  return crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${email}:${code}`).digest('hex');
-}
 
 function captchaRequired() {
   return turnstileConfigured();
@@ -20,18 +14,10 @@ function turnstileConfigured() {
   return Boolean(process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY);
 }
 
-function developmentOtpEnabled() {
-  return process.env.NODE_ENV !== 'production' && process.env.DEV_EMAIL_OTP === 'true';
-}
-
 router.get('/signup-config', (req, res) => {
-  const devOtpEnabled = developmentOtpEnabled();
   res.json({
     captchaRequired: captchaRequired(),
-    captchaSiteKey: captchaRequired() ? process.env.TURNSTILE_SITE_KEY : '',
-    emailVerificationAvailable: Boolean(
-      process.env.JWT_SECRET && (devOtpEnabled || getEmailDeliveryConfig())
-    )
+    captchaSiteKey: captchaRequired() ? process.env.TURNSTILE_SITE_KEY : ''
   });
 });
 
@@ -55,6 +41,7 @@ async function verifyTurnstile(responseToken, remoteIp) {
 }
 
 router.post('/register', async (req, res, next) => {
+  let client;
   try {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
@@ -83,16 +70,10 @@ router.post('/register', async (req, res, next) => {
 
     const captcha = await verifyTurnstile(captchaToken, req.ip);
     if (!captcha.success) return res.status(400).json({ error: 'Complete the CAPTCHA and try again' });
-
-    const useDevelopmentOtp = developmentOtpEnabled();
-    const emailConfig = getEmailDeliveryConfig();
-    if (!process.env.JWT_SECRET || (!emailConfig && !useDevelopmentOtp)) {
-      return res.status(503).json({
-        error: 'Email verification is not configured. Please contact the site administrator.'
-      });
+    if (!process.env.JWT_SECRET) {
+      return res.status(503).json({ error: 'Authentication is not configured yet' });
     }
 
-    await pool.query('DELETE FROM signup_verifications WHERE expires_at <= NOW()');
     const existing = await pool.query(
       'SELECT 1 FROM users WHERE LOWER(email)=LOWER($1) OR LOWER(username)=LOWER($2)',
       [email, username]
@@ -100,91 +81,14 @@ router.post('/register', async (req, res, next) => {
     if (existing.rowCount) return res.status(409).json({ error: 'Email or username already exists' });
 
     const hash = await bcrypt.hash(password, 12);
-    const code = String(crypto.randomInt(100000, 1000000));
-    const codeHash = verificationHash(email, code);
-    await pool.query(
-      `INSERT INTO signup_verifications(email, username, full_name, password_hash, code_hash, expires_at, attempts)
-       VALUES($1, $2, $3, $4, $5, NOW() + INTERVAL '10 minutes', 0)
-       ON CONFLICT (email) DO UPDATE SET username=EXCLUDED.username, full_name=EXCLUDED.full_name,
-         password_hash=EXCLUDED.password_hash, code_hash=EXCLUDED.code_hash,
-         expires_at=EXCLUDED.expires_at, attempts=0, created_at=NOW()`,
-      [email, username, fullName, hash, codeHash]
-    );
-    try {
-      if (useDevelopmentOtp) {
-        console.info(`Development email OTP for ${email}: ${code}`);
-      } else {
-        await sendVerificationEmail({ to: email, fullName, code });
-      }
-    } catch (error) {
-      console.error('Signup verification email delivery failed', {
-        provider: emailConfig?.provider || 'development',
-        status: error.status || null,
-        code: error.code || null,
-        message: error.message
-      });
-      try {
-        await pool.query('DELETE FROM signup_verifications WHERE email=$1 AND code_hash=$2', [email, codeHash]);
-      } catch (cleanupError) {
-        console.error('Could not remove pending signup after email delivery failure', cleanupError.message);
-      }
-      return res.status(503).json({ error: 'Could not send the verification email. Check the address or try again later.' });
-    }
-
-    res.status(200).json({
-      message: useDevelopmentOtp ? 'Development verification code ready' : 'Verification code sent',
-      ...(useDevelopmentOtp ? { development_code: code } : {})
-    });
-  } catch (error) {
-    if (error.code === '23505') return res.status(409).json({ error: 'Email or username already has a pending signup' });
-    next(error);
-  }
-});
-
-router.post('/register/verify', async (req, res, next) => {
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-  if (!email || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ error: 'Enter the 6-digit verification code' });
-  }
-
-  let client;
-  try {
     client = await pool.connect();
     await client.query('BEGIN');
-    const pendingResult = await client.query(
-      'SELECT * FROM signup_verifications WHERE email=$1 FOR UPDATE',
-      [email]
-    );
-    if (!pendingResult.rowCount) {
-      await client.query('COMMIT');
-      return res.status(400).json({ error: 'Code expired or not found. Start signup again.' });
-    }
-
-    const pending = pendingResult.rows[0];
-    if (new Date(pending.expires_at) <= new Date() || pending.attempts >= 5) {
-      await client.query('DELETE FROM signup_verifications WHERE email=$1', [email]);
-      await client.query('COMMIT');
-      return res.status(400).json({ error: 'Code expired. Start signup again.' });
-    }
-
-    const submittedHash = verificationHash(email, code);
-    const matches = crypto.timingSafeEqual(Buffer.from(pending.code_hash, 'hex'), Buffer.from(submittedHash, 'hex'));
-    if (!matches) {
-      const attempts = pending.attempts + 1;
-      if (attempts >= 5) await client.query('DELETE FROM signup_verifications WHERE email=$1', [email]);
-      else await client.query('UPDATE signup_verifications SET attempts=$2 WHERE email=$1', [email, attempts]);
-      await client.query('COMMIT');
-      return res.status(400).json({ error: 'Incorrect code. Check it and try again.' });
-    }
-
     const result = await client.query(
       'INSERT INTO users(email,username,password_hash,email_verified) VALUES($1,$2,$3,TRUE) RETURNING id,email,username,created_at',
-      [pending.email, pending.username, pending.password_hash]
+      [email, username, hash]
     );
     const user = result.rows[0];
-    await client.query('INSERT INTO user_profiles(user_id,full_name) VALUES($1,$2)', [user.id, pending.full_name]);
-    await client.query('DELETE FROM signup_verifications WHERE email=$1', [email]);
+    await client.query('INSERT INTO user_profiles(user_id,full_name) VALUES($1,$2)', [user.id, fullName]);
     const accessToken = token(user);
     await client.query('COMMIT');
     res.status(201).json({ user, token: accessToken });
@@ -204,7 +108,7 @@ router.post('/login', async (req, res, next) => {
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
 
     const result = await pool.query(
-      'SELECT id,email,username,password_hash FROM users WHERE LOWER(email)=LOWER($1) AND is_active=true AND email_verified=true',
+      'SELECT id,email,username,password_hash FROM users WHERE LOWER(email)=LOWER($1) AND is_active=true',
       [email]
     );
     if (!result.rowCount || !(await bcrypt.compare(password, result.rows[0].password_hash))) {

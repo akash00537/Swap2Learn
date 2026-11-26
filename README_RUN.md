@@ -4,7 +4,7 @@ This bundle keeps the existing HTML/CSS/Vanilla JS UI and connects it to the Nod
 
 ## Run
 
-1. Create `.env` from `.env.example`; set the PostgreSQL connection and a strong `JWT_SECRET`. For local signup testing, `DEV_EMAIL_OTP=true` shows the OTP on the verification page. For production email, configure `RESEND_API_KEY` and a verified `EMAIL_FROM` sender, or configure SMTP credentials on a host that allows SMTP. Production ignores the development OTP. Cloudflare Turnstile is optional; configure both keys to enable it.
+1. Create `.env` from `.env.example`; set the PostgreSQL connection and a strong `JWT_SECRET`. Signup creates the account immediately without email verification. Cloudflare Turnstile is optional; configure both keys to enable it.
 2. Install dependencies:
    `npm install`
 3. Run database migration:

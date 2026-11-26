@@ -13,7 +13,7 @@ npm install
 Create a database named `swap2learn` in PostgreSQL.
 
 ## 3. Configure environment
-Copy `.env.example` to `.env` and set the PostgreSQL connection and a strong JWT secret. For local signup tests, set `DEV_EMAIL_OTP=true`; configure SMTP to send real verification email. Production also requires Cloudflare Turnstile keys. Twilio Verify is optional for SMS OTP.
+Copy `.env.example` to `.env` and set the PostgreSQL connection and a strong JWT secret. Signup creates the account immediately without email verification. Cloudflare Turnstile is optional.
 
 ## 4. Run migration
 npm run migrate

@@ -11,7 +11,6 @@ stopping it will stop the site.
   Compose plugin installed.
 - A domain name whose DNS `A` record points to the VPS. Allow inbound TCP ports
   80 and 443 (and UDP 443 for HTTP/3) in the VPS firewall/provider firewall.
-- Production email delivery configured with Resend or SMTP credentials.
 
 The existing Render-generated URL cannot be used after Render is shut down.
 Point a custom domain to the VPS and use that domain as `SITE_ADDRESS`.
@@ -35,9 +34,8 @@ Point a custom domain to the VPS and use that domain as `SITE_ADDRESS`.
    ```
 
    Put the first value in `POSTGRES_PASSWORD`, the second in `JWT_SECRET`, set
-   `SITE_ADDRESS` to the domain, and configure `SMTP_HOST`, `SMTP_USER`,
-   `SMTP_PASS`, and `SMTP_FROM`, or set `RESEND_API_KEY` and a verified
-   `EMAIL_FROM` sender. Do not enable `DEV_EMAIL_OTP` in production.
+   `SITE_ADDRESS` to the domain. Signup does not require SMTP or email-provider
+   credentials.
    Keep this same `JWT_SECRET` across restarts and deployments.
 
 4. Create the persistent uploads directory and retain the default avatar:

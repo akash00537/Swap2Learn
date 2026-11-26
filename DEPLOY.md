@@ -11,40 +11,13 @@ This project can run as one hosted service: Express serves the HTML/CSS/JS site 
 1. Put the contents of this project folder in the root of a GitHub repository. The repository root should contain `render.yaml` and `package.json`.
 2. Push the repository to GitHub.
 3. In Render, choose **New > Blueprint**, connect the repository, and deploy the Blueprint. Render reads `render.yaml` and provisions the services.
-4. Configure email delivery as described below. Cloudflare Turnstile is optional; configure both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to enable it.
+4. Cloudflare Turnstile is optional; configure both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to enable it.
 5. Wait for the first deploy to finish. The start command runs `npm run migrate` before starting the API.
 6. Open the web service URL from Render. Check `<your-service-url>/api/health`; it should report `"ok": true` and `"database": "connected"`.
 
-Signup accepts any valid email address, but the user must verify it by email OTP. Optional phone verification is only shown when Twilio Verify is configured. Incomplete profiles can send up to three requests per day until they add a name, bio, offered skill, and wanted skill.
-
-For local testing without an SMTP account, set `DEV_EMAIL_OTP=true`; the code appears in the verification step. This fallback is disabled whenever `NODE_ENV=production` and must never be enabled as a production email substitute.
+Signup creates the account immediately and does not send an email verification code. Incomplete profiles can send up to three requests per day until they add a name, bio, offered skill, and wanted skill.
 
 The Blueprint generates `JWT_SECRET` and connects the app to the managed database using Render's private connection string. Profile photos are saved on a persistent disk, rather than temporary app storage.
-
-Email delivery uses Resend over HTTPS when `RESEND_API_KEY` and `EMAIL_FROM`
-are configured; otherwise it uses configured SMTP. Check the web service logs
-for `Signup verification email delivery failed` if the provider rejects a
-message. Resend requires a verified sender domain for production delivery.
-
-### Email verification on Render Free
-
-Render Free web services block outbound SMTP ports 25, 465, and 587. Use an
-email provider's HTTPS API instead:
-
-1. Create a Resend account, add your sending domain, and complete its DNS
-   verification.
-2. Create a Resend API key.
-3. In the Render web service's **Environment** settings, set
-   `RESEND_API_KEY` to that key and `EMAIL_FROM` to a sender on the verified
-   domain, for example `Swap2Learn <verify@your-domain.com>`.
-4. Save the settings and redeploy/restart the service. SMTP variables are not
-   needed when using Resend.
-5. Test signup with an inbox you can access, check Spam/Promotions, then check
-   Render logs and the Resend email logs if delivery fails.
-
-The app's `/api/auth/signup-config` response reports whether verification is
-configured. If it is not, the signup page shows a server-configuration message
-instead of letting users submit a signup that cannot send a code.
 
 The persistent disk is attached to a single web-service instance, so this setup is intended for a small deployment. If you later need multiple instances, move profile-photo storage to an object-storage service.
 
@@ -56,5 +29,4 @@ The Blueprint specifies a `0.5c-512mb` web service, a `0.1c-256mb` PostgreSQL in
 
 For production, enable database backups in Render and keep the database and web service in the same region. If changing hosting providers, set `DATABASE_URL` and a strong `JWT_SECRET` in that provider's environment settings, and make sure uploaded profile images use persistent storage.
 
-See [Render's free-instance limits](https://render.com/docs/free#other-limitations)
-and [Resend's send-email API](https://resend.com/docs/api-reference/emails/send-email).
+See [Render's free-instance limits](https://render.com/docs/free).
